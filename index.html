@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Natal da Laís Gentil — A Caminhada do Papai Noel</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1a1a2e;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      aspect-ratio: 16 / 9;
+      background: #5c94fc;
+      border: 4px solid #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(8px, 1.7vw, 12px);
+      text-shadow: 2px 2px 0 #000;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #soundBtn {
+      pointer-events: auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.5vw, 11px);
+      padding: 5px 8px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fbd000;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    #overlay.hidden {
+      display: none !important;
+      pointer-events: none;
+    }
+
+    #overlay h1 {
+      font-size: clamp(14px, 3vw, 22px);
+      color: #fbd000;
+      text-shadow: 3px 3px 0 #000;
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+
+    #overlay p {
+      font-size: clamp(8px, 1.6vw, 11px);
+      line-height: 1.8;
+      max-width: 540px;
+      margin: 0 0 18px;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    #startBtn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 2vw, 14px);
+      padding: 12px 22px;
+      background: #e52521;
+      color: #fff;
+      border: 3px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #8f110e;
+    }
+
+    #startBtn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #8f110e;
+    }
+
+    #controls {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      gap: 10px;
+    }
+
+    .dpad {
+      display: flex;
+      gap: 12px;
+    }
+
+    .ctrl-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 10px;
+      width: 60px;
+      height: 52px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-btn.jump {
+      width: 96px;
+      background: rgba(229, 37, 33, 0.85);
+      font-size: 11px;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    #credit {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 2px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game" width="800" height="450"></canvas>
+
+    <div id="hud">
+      <span>NOEL <span id="score">0000</span></span>
+      <span>🎁 <span id="gifts">0</span>/5</span>
+      <span>LAÍS GENTIL</span>
+      <button id="soundBtn" type="button" aria-label="Som">🔊 SOM</button>
+    </div>
+
+    <div id="overlay">
+      <h1 id="overlayTitle">FELIZ NATAL!<br>CAMINHADA DO NOEL</h1>
+      <p id="overlayText">
+        Leve o saco de Natal, pegue os 5 presentes e chegue até a porta da casa com a árvore.<br><br>
+        Use as setas ou os botões abaixo.
+      </p>
+      <button id="startBtn" type="button">COMEÇAR</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="dpad">
+      <button class="ctrl-btn" id="btnLeft" type="button" aria-label="Esquerda">◀</button>
+      <button class="ctrl-btn" id="btnRight" type="button" aria-label="Direita">▶</button>
+    </div>
+    <button class="ctrl-btn jump" id="btnJump" type="button" aria-label="Pular">PULAR</button>
+  </div>
+
+  <div id="credit">Feito por Laís Gentil</div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const giftsEl = document.getElementById('gifts');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('startBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const TILE = 36;
+    const GROUND_Y = H - TILE * 2;
+    const WORLD_WIDTH = 800;
+
+    let running = false;
+    let score = 0;
+    let giftsCollected = 0;
+    let animTick = 0;
+    let soundEnabled = true;
+
+    let audioCtx = null;
+    let musicTimer = null;
+    let noteIndex = 0;
+
+    const melody = [
+      [659.25, 0.28], [659.25, 0.28], [659.25, 0.56],
+      [659.25, 0.28], [659.25, 0.28], [659.25, 0.56],
+      [659.25, 0.28], [783.99, 0.28], [523.25, 0.34], [587.33, 0.22], [659.25, 0.75],
+      [698.46, 0.28], [698.46, 0.28], [698.46, 0.34], [698.46, 0.24],
+      [698.46, 0.28], [659.25, 0.28], [659.25, 0.28], [659.25, 0.28],
+      [659.25, 0.28], [587.33, 0.28], [587.33, 0.28], [659.25, 0.28], [587.33, 0.45], [783.99, 0.65]
+    ];
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function playTone(freq, duration, type = 'triangle', gainVal = 0.045) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function stopMusic() {
+      if (musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    function startMusic() {
+      stopMusic();
+      if (!soundEnabled || !running) return;
+      const step = () => {
+        if (!soundEnabled || !running) return;
+        const [freq, dur] = melody[noteIndex % melody.length];
+        playTone(freq, dur * 0.85, 'triangle', 0.05);
+        noteIndex++;
+        musicTimer = setTimeout(step, Math.round(dur * 1000));
+      };
+      musicTimer = setTimeout(step, 80);
+    }
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 SOM' : '🔇 MUDO';
+      if (soundEnabled && running) {
+        ensureAudio();
+        startMusic();
+      } else {
+        stopMusic();
+      }
+    });
+
+    const keys = { left: false, right: false, jumpHeld: false, jumpBuffer: 0 };
+
+    const santa = {
+      x: 48,
+      y: GROUND_Y - 48,
+      w: 28,
+      h: 48,
+      vx: 0,
+      vy: 0,
+      speed: 3.3,
+      jumpPower: -16.5,
+      onGround: false,
+      coyoteTimer: 0,
+      facing: 1,
+      walkFrame: 0
+    };
+
+    const snowflakes = Array.from({ length: 65 }, (_, i) => ({
+      x: (i * 47) % W,
+      y: (i * 29) % GROUND_Y,
+      r: (i % 3) + 1.5,
+      vy: 0.7 + (i % 4) * 0.28,
+      drift: (i % 2 === 0 ? 1 : -1) * 0.35
+    }));
+
+    const clouds = [
+      { x: 95, y: 70, s: 1 },
+      { x: 315, y: 50, s: 1.2 },
+      { x: 545, y: 78, s: 0.9 }
+    ];
+
+    const hills = [
+      { x: 35, w: 120, h: 52 },
+      { x: 300, w: 140, h: 60 }
+    ];
+
+    const bushes = [
+      { x: 150, w: 80 },
+      { x: 410, w: 80 }
+    ];
+
+    const pipes = [
+      { x: 255, w: 46, h: 38 },
+      { x: 415, w: 46, h: 42 }
+    ];
+
+    const blocks = [
+      { x: 190, y: GROUND_Y - 108, w: TILE, h: TILE, type: 'q', hit: false, bump: 0 },
+      { x: 335, y: GROUND_Y - 108, w: TILE, h: TILE, type: 'q', hit: false, bump: 0 }
+    ];
+
+    let gifts = [];
+    const houseX = 595;
+    const doorX = houseX + 20;
+    const treeX = 710;
+
+    function resetGame() {
+      santa.x = 48;
+      santa.y = GROUND_Y - santa.h;
+      santa.vx = 0;
+      santa.vy = 0;
+      santa.coyoteTimer = 0;
+      santa.facing = 1;
+      keys.jumpBuffer = 0;
+      score = 0;
+      giftsCollected = 0;
+
+      blocks.forEach((b) => {
+        b.hit = false;
+        b.bump = 0;
+      });
+
+      gifts = [
+        { x: 135, y: GROUND_Y - 46, w: 28, h: 28, collected: false },
+        { x: 225, y: GROUND_Y - 46, w: 28, h: 28, collected: false },
+        { x: 335, y: GROUND_Y - 46, w: 28, h: 28, collected: false },
+        { x: 485, y: GROUND_Y - 46, w: 28, h: 28, collected: false },
+        { x: 550, y: GROUND_Y - 46, w: 28, h: 28, collected: false }
+      ];
+
+      updateHud();
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score).padStart(4, '0');
+      giftsEl.textContent = giftsCollected;
+    }
+
+    function rectsOverlap(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function updateSnow() {
+      for (const s of snowflakes) {
+        s.y += s.vy;
+        s.x += s.drift + Math.sin(animTick * 0.03 + s.y * 0.02) * 0.25;
+        if (s.y > GROUND_Y) {
+          s.y = -6;
+          s.x = (s.x + W) % W;
+        }
+        if (s.x < 0) s.x += W;
+        if (s.x > W) s.x -= W;
+      }
+    }
+
+    function update() {
+      animTick++;
+      updateSnow();
+
+      blocks.forEach((b) => {
+        if (b.bump > 0) b.bump *= 0.78;
+      });
+
+      if (!running) return;
+
+      if (keys.left) {
+        santa.vx = -santa.speed;
+        santa.facing = -1;
+      } else if (keys.right) {
+        santa.vx = santa.speed;
+        santa.facing = 1;
+      } else {
+        santa.vx *= 0.72;
+        if (Math.abs(santa.vx) < 0.2) santa.vx = 0;
+      }
+
+      santa.x += santa.vx;
+      if (santa.x < 18) santa.x = 18;
+      if (santa.x > WORLD_WIDTH - santa.w - 18) santa.x = WORLD_WIDTH - santa.w - 18;
+
+      const solids = [
+        ...pipes.map((p) => ({ x: p.x, y: GROUND_Y - p.h, w: p.w, h: p.h, kind: 'pipe' })),
+        ...blocks.map((b) => ({ ...b, kind: 'block' }))
+      ];
+
+      for (const s of solids) {
+        if (rectsOverlap(santa, s)) {
+          if (santa.vx > 0) santa.x = s.x - santa.w;
+          else if (santa.vx < 0) santa.x = s.x + s.w;
+        }
+      }
+
+      if (keys.jumpBuffer > 0) keys.jumpBuffer--;
+
+      if (santa.onGround) {
+        santa.coyoteTimer = 8;
+      } else if (santa.coyoteTimer > 0) {
+        santa.coyoteTimer--;
+      }
+
+      if (keys.jumpBuffer > 0 && santa.coyoteTimer > 0) {
+        santa.vy = santa.jumpPower;
+        santa.onGround = false;
+        santa.coyoteTimer = 0;
+        keys.jumpBuffer = 0;
+        playTone(440, 0.12, 'square', 0.035);
+      }
+
+      if (!keys.jumpHeld && santa.vy < -7) {
+        santa.vy *= 0.85;
+      }
+
+      santa.vy = Math.min(santa.vy + 0.48, 14);
+      santa.y += santa.vy;
+      santa.onGround = false;
+
+      if (santa.y + santa.h >= GROUND_Y) {
+        santa.y = GROUND_Y - santa.h;
+        santa.vy = 0;
+        santa.onGround = true;
+      }
+
+      for (const s of solids) {
+        if (rectsOverlap(santa, s)) {
+          if (santa.vy > 0) {
+            santa.y = s.y - santa.h;
+            santa.vy = 0;
+            santa.onGround = true;
+          } else if (santa.vy < 0) {
+            santa.y = s.y + s.h;
+            santa.vy = 0;
+            if (s.kind === 'block') {
+              const blk = blocks.find((b) => b.x === s.x && b.y === s.y);
+              if (blk) {
+                blk.bump = 8;
+                if (!blk.hit && blk.type === 'q') {
+                  blk.hit = true;
+                  score += 100;
+                  updateHud();
+                  playTone(987.77, 0.16, 'square', 0.045);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (Math.abs(santa.vx) > 0.4 && santa.onGround) {
+        if (animTick % 7 === 0) santa.walkFrame = (santa.walkFrame + 1) % 3;
+      } else {
+        santa.walkFrame = 0;
+      }
+
+      for (const g of gifts) {
+        if (!g.collected && rectsOverlap(santa, {
+          x: g.x - 10,
+          y: g.y - 10,
+          w: g.w + 20,
+          h: g.h + 20
+        })) {
+          g.collected = true;
+          giftsCollected += 1;
+          score += 200;
+          updateHud();
+          playTone(880, 0.14, 'triangle', 0.06);
+        }
+      }
+
+      if (santa.x + santa.w >= doorX + 14) {
+        running = false;
+        stopMusic();
+        playTone(1046.5, 0.35, 'triangle', 0.06);
+        overlayTitle.innerHTML = 'FELIZ NATAL!';
+        overlayText.innerHTML =
+          `O Papai Noel entregou o saco na casa com a árvore e coletou ${giftsCollected}/5 presentes!<br><br>` +
+          `Que seu Natal tenha calma, presença e renovação.<br><br>— Laís Gentil`;
+        startBtn.textContent = 'JOGAR DE NOVO';
+        overlay.classList.remove('hidden');
+      }
+    }
+
+    function drawCloud(c) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 16 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 18 * c.s, c.y - 10 * c.s, 20 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 38 * c.s, c.y, 16 * c.s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(c.x, c.y, 38 * c.s, 16 * c.s);
+    }
+
+    function drawHill(h) {
+      ctx.fillStyle = '#00a800';
+      ctx.beginPath();
+      ctx.moveTo(h.x, GROUND_Y);
+      ctx.quadraticCurveTo(h.x + h.w / 2, GROUND_Y - h.h * 1.4, h.x + h.w, GROUND_Y);
+      ctx.fill();
+      ctx.strokeStyle = '#005800';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(h.x + h.w * 0.36, GROUND_Y - h.h * 0.92, h.w * 0.28, 7);
+
+      ctx.fillStyle = '#000';
+      ctx.fillRect(h.x + h.w * 0.42, GROUND_Y - h.h * 0.45, 4, 10);
+      ctx.fillRect(h.x + h.w * 0.54, GROUND_Y - h.h * 0.45, 4, 10);
+    }
+
+    function drawBush(b) {
+      ctx.fillStyle = '#7cd600';
+      ctx.beginPath();
+      ctx.arc(b.x + 18, GROUND_Y - 10, 18, Math.PI, 0);
+      ctx.arc(b.x + 42, GROUND_Y - 16, 22, Math.PI, 0);
+      ctx.arc(b.x + 68, GROUND_Y - 10, 18, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(b.x, GROUND_Y - 10, 86, 10);
+    }
+
+    function drawGround() {
+      const endTile = Math.ceil(W / TILE);
+      for (let i = 0; i <= endTile; i++) {
+        for (let row = 0; row < 2; row++) {
+          const tx = i * TILE;
+          const ty = GROUND_Y + row * TILE;
+          ctx.fillStyle = '#c84c0c';
+          ctx.fillRect(tx, ty, TILE, TILE);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx, ty, TILE, TILE);
+
+          ctx.fillStyle = row === 0 ? '#ffffff' : '#fca044';
+          ctx.fillRect(tx + 2, ty + 2, TILE - 4, row === 0 ? 7 : 4);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(tx, ty + TILE / 2, TILE, 2);
+          ctx.fillRect(tx + TILE / 2, ty, 2, TILE / 2);
+        }
+      }
+    }
+
+    function drawPipe(p) {
+      const y = GROUND_Y - p.h;
+      ctx.fillStyle = '#00a800';
+      ctx.fillRect(p.x + 4, y + 18, p.w - 8, p.h - 18);
+      ctx.fillStyle = '#80d010';
+      ctx.fillRect(p.x + 10, y + 18, 10, p.h - 18);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(p.x + 4, y + 18, p.w - 8, p.h - 18);
+
+      ctx.fillStyle = '#00a800';
+      ctx.fillRect(p.x, y, p.w, 18);
+      ctx.fillStyle = '#80d010';
+      ctx.fillRect(p.x + 8, y, 12, 18);
+      ctx.strokeRect(p.x, y, p.w, 18);
+    }
+
+    function drawBlock(b) {
+      const y = b.y - b.bump;
+      ctx.fillStyle = b.hit ? '#8b5a2b' : '#f8b800';
+      ctx.fillRect(b.x, y, b.w, b.h);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(b.x, y, b.w, b.h);
+
+      if (!b.hit) {
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText('?', b.x + 12, y + 26);
+        ctx.fillStyle = '#fff';
+        ctx.fillText('?', b.x + 10, y + 24);
+      }
+    }
+
+    function drawGift(g) {
+      if (g.collected) return;
+      const bob = Math.sin(animTick * 0.09 + g.x) * 3;
+      const y = g.y + bob;
+      ctx.fillStyle = '#e52521';
+      ctx.fillRect(g.x, y, g.w, g.h);
+      ctx.fillStyle = '#fbd000';
+      ctx.fillRect(g.x + g.w / 2 - 3, y, 6, g.h);
+      ctx.fillRect(g.x, y + g.h / 2 - 3, g.w, 6);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.x, y, g.w, g.h);
+    }
+
+    function drawHouse() {
+      ctx.fillStyle = '#f5e6c8';
+      ctx.fillRect(houseX, GROUND_Y - 92, 96, 92);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(houseX, GROUND_Y - 92, 96, 92);
+
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(houseX - 8, GROUND_Y - 92);
+      ctx.lineTo(houseX + 48, GROUND_Y - 142);
+      ctx.lineTo(houseX + 104, GROUND_Y - 92);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(houseX + 14, GROUND_Y - 114, 68, 8);
+
+      ctx.fillStyle = '#6d3b1a';
+      ctx.fillRect(doorX, GROUND_Y - 52, 26, 52);
+      ctx.strokeRect(doorX, GROUND_Y - 52, 26, 52);
+      ctx.fillStyle = '#fbd000';
+      ctx.fillRect(doorX + 20, GROUND_Y - 26, 4, 4);
+
+      ctx.fillStyle = '#ffd60a';
+      ctx.fillRect(houseX + 58, GROUND_Y - 64, 24, 24);
+      ctx.strokeRect(houseX + 58, GROUND_Y - 64, 24, 24);
+    }
+
+    function drawTree() {
+      ctx.fillStyle = '#6d3b1a';
+      ctx.fillRect(treeX + 24, GROUND_Y - 30, 20, 30);
+      ctx.fillStyle = '#007a00';
+      const layers = [
+        { y: GROUND_Y - 26, w: 72, h: 42 },
+        { y: GROUND_Y - 58, w: 56, h: 38 },
+        { y: GROUND_Y - 88, w: 40, h: 34 }
+      ];
+      layers.forEach((l) => {
+        ctx.beginPath();
+        ctx.moveTo(treeX + 34 - l.w / 2, l.y);
+        ctx.lineTo(treeX + 34 + l.w / 2, l.y);
+        ctx.lineTo(treeX + 34, l.y - l.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#003e00';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      const lights = [
+        { dx: 20, dy: -40, c: '#ff3b30' },
+        { dx: 46, dy: -46, c: '#ffd60a' },
+        { dx: 26, dy: -70, c: '#38bdf8' },
+        { dx: 40, dy: -76, c: '#ff3b30' },
+        { dx: 34, dy: -98, c: '#ffd60a' }
+      ];
+      lights.forEach((lt, idx) => {
+        ctx.fillStyle = (animTick + idx * 11) % 30 < 15 ? lt.c : '#fff';
+        ctx.beginPath();
+        ctx.arc(treeX + lt.dx, GROUND_Y + lt.dy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#fbd000';
+      ctx.beginPath();
+      ctx.arc(treeX + 34, GROUND_Y - 126, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSanta() {
+      const x = Math.round(santa.x);
+      const y = Math.round(santa.y);
+
+      ctx.save();
+      if (santa.facing < 0) {
+        ctx.translate(x + santa.w / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-(x + santa.w / 2), 0);
+      }
+
+      ctx.fillStyle = '#8b1e1e';
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y + 40);
+      ctx.quadraticCurveTo(x - 16, y + 23, x - 2, y + 21);
+      ctx.lineTo(x + 6, y + 26);
+      ctx.lineTo(x + 4, y + 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fbd000';
+      ctx.fillRect(x - 5, y + 19, 9, 4);
+
+      ctx.fillStyle = '#e52521';
+      ctx.fillRect(x + 4, y, 22, 10);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + 2, y + 8, 26, 4);
+      ctx.fillRect(x, y + 4, 6, 6);
+
+      ctx.fillStyle = '#ffcc99';
+      ctx.fillRect(x + 6, y + 12, 18, 10);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x + 18, y + 14, 3, 4);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + 4, y + 18, 22, 9);
+
+      ctx.fillStyle = '#e52521';
+      ctx.fillRect(x + 4, y + 25, 22, 14);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x + 4, y + 32, 22, 4);
+      ctx.fillStyle = '#fbd000';
+      ctx.fillRect(x + 14, y + 32, 5, 4);
+
+      const legOffset = santa.walkFrame === 1 ? 4 : santa.walkFrame === 2 ? -4 : 0;
+      ctx.fillStyle = '#3a2210';
+      ctx.fillRect(x + 6 + legOffset, y + 39, 8, 9);
+      ctx.fillRect(x + 16 - legOffset, y + 39, 8, 9);
+
+      ctx.restore();
+    }
+
+    function drawSnow() {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      for (const s of snowflakes) {
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), s.r, s.r);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#5c94fc';
+      ctx.fillRect(0, 0, W, H);
+
+      clouds.forEach(drawCloud);
+      hills.forEach(drawHill);
+      bushes.forEach(drawBush);
+      drawGround();
+      pipes.forEach(drawPipe);
+      blocks.forEach(drawBlock);
+      gifts.forEach(drawGift);
+      drawHouse();
+      drawTree();
+      drawSanta();
+      drawSnow();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function triggerJumpPress() {
+      keys.jumpHeld = true;
+      keys.jumpBuffer = 10;
+    }
+
+    function triggerJumpRelease() {
+      keys.jumpHeld = false;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+        if (!e.repeat) triggerJumpPress();
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') triggerJumpRelease();
+    });
+
+    function bindDirBtn(id, keyName) {
+      const btn = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        keys[keyName] = true;
+      };
+      const up = (e) => {
+        e.preventDefault();
+        keys[keyName] = false;
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointerleave', up);
+      btn.addEventListener('pointercancel', up);
+    }
+
+    bindDirBtn('btnLeft', 'left');
+    bindDirBtn('btnRight', 'right');
+
+    const btnJump = document.getElementById('btnJump');
+    btnJump.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerJumpPress();
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+      btnJump.addEventListener(ev, (e) => {
+        e.preventDefault();
+        triggerJumpRelease();
+      })
+    );
+
+    function startGame() {
+      resetGame();
+      overlay.classList.add('hidden');
+      running = true;
+      ensureAudio();
+      startMusic();
+    }
+
+    startBtn.addEventListener('click', startGame);
+    startBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      startGame();
+    }, { passive: false });
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
